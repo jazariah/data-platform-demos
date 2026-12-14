@@ -364,3 +364,7 @@ After exploring this project, you should understand:
 4. How a simple architecture scales toward **Spark, Iceberg, and enterprise AI**
 
 Happy querying! 🔍
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

@@ -189,3 +189,7 @@ BACKEND_URL=http://localhost:8000 streamlit run app.py
 ## License
 
 MIT — Demo software for educational and architecture showcase purposes.
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

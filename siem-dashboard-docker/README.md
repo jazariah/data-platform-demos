@@ -315,3 +315,7 @@ python -m app.main
 ---
 
 Happy hunting. If you want this sample to ship **saved objects** (prebuilt dashboards JSON) for one-click import, say the word and we can add an export under `config/dashboards/` with import instructions.
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

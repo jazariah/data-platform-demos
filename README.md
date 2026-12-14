@@ -3,6 +3,8 @@
 Small, self-contained demos for learning streaming, lakehouse and AI-assisted analytics patterns on a laptop.
 Everything runs locally (Docker; some use Python via `uv`), and **all data is synthetic**.
 
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))
+
 | Demo | What it shows | Stack |
 |---|---|---|
 | [siem-soc](siem-soc/) | Multi-source security operations on a laptop: firewall/endpoint/auth streams are correlated in real time, triaged by an LLM agent with entity lookup, and archived for audit | Kafka, Flink SQL, HBase, Iceberg, Ollama, Streamlit |

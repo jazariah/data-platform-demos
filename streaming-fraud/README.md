@@ -22,3 +22,7 @@ Alert appears within ~10 sec on `consume_alerts.sh`.
 - **[plan/v1-plan.md](plan/v1-plan.md)** — what this demo is and why
 - **[plan/how-to-run.md](plan/how-to-run.md)** — the morning-of runbook
 - **[nifi/README.md](nifi/README.md)** — alternate NiFi producer flow (3 processors)
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

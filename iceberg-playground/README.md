@@ -163,3 +163,7 @@ docker compose down -v
 ## License
 
 Educational template — use and modify freely.
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

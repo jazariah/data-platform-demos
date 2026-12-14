@@ -52,3 +52,7 @@ Critical alert with agent narrative appears in the dashboard within ~15 sec.
 | 16010 | HBase Master UI |
 | 8501 | SOC console dashboard |
 | 11434 | Ollama API |
+
+---
+
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))

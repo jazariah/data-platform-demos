@@ -54,4 +54,6 @@ Try modifying this app to:
 
 Simply double-click `index.html` or open it from your browser's File menu.
 
+---
 
+**Author:** John Azariah ([@jazariah](https://github.com/jazariah))
