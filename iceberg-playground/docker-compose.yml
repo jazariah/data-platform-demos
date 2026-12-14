@@ -1,0 +1,70 @@
+# Apache Iceberg playground: MinIO (S3) + Jupyter/PySpark + Iceberg (library).
+#
+# Architecture (high level):
+# - MinIO: object storage (Iceberg data + metadata files live here).
+# - Jupyter: runs Spark locally in "local[*]" mode inside the container; uses
+#   Iceberg Spark runtime JARs (declared in spark-defaults.conf) to read/write tables.
+# - Iceberg is not a separate container; it is a table format + Spark extensions.
+#
+# Usage:
+#   docker compose up --build
+#   Open http://localhost:8888 and use the token from the jupyter logs.
+#
+services:
+  minio:
+    image: minio/minio:RELEASE.2024-10-29T16-01-48Z
+    container_name: iceberg-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web console
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  # One-shot job: create the warehouse bucket before Jupyter starts.
+  # Client image releases differ from MinIO server tags; `:latest` is convenient for demos.
+  # Pin to a specific digest in production for reproducibility.
+  minio-init:
+    image: minio/mc:latest
+    container_name: iceberg-minio-init
+    depends_on:
+      minio:
+        condition: service_healthy
+    volumes:
+      - ./scripts/minio-init.sh:/minio-init.sh:ro
+    entrypoint: ["/bin/sh", "/minio-init.sh"]
+
+  jupyter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: iceberg-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      # Passed through for documentation / optional use in notebooks.
+      MINIO_ENDPOINT: http://minio:9000
+      AWS_ACCESS_KEY_ID: minioadmin
+      AWS_SECRET_ACCESS_KEY: minioadmin
+    volumes:
+      - ./notebooks:/home/jovyan/work/notebooks
+      - ./data:/home/jovyan/work/data
+      - ./sql:/home/jovyan/work/sql
+      - ./scripts:/home/jovyan/work/scripts
+    depends_on:
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+
+volumes:
+  minio-data:

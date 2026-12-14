@@ -1,0 +1,22 @@
+# Generated data (regenerate with scripts/generate_claims.py)
+data/*.csv
+data/*.parquet
+
+# Jupyter
+.ipynb_checkpoints/
+**/.ipynb_checkpoints/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# OS
+.DS_Store
+
+# Spark / Ivy cache (if running locally outside Docker)
+spark-warehouse/
+derby.log
+metastore_db/

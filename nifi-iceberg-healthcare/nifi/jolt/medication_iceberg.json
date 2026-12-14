@@ -1,0 +1,30 @@
+[
+  {
+    "operation": "shift",
+    "spec": {
+      "patient_id": "patient_id",
+      "encounter_id": "encounter_id",
+      "event_id": "event_id",
+      "timestamp": "event_timestamp",
+      "ingested_at": "ingested_at",
+      "payload": {
+        "order_id": "order_id",
+        "medication_name": "medication_name",
+        "route": "route",
+        "dose": "dose",
+        "action": "action",
+        "ordered_by": "ordered_by",
+        "unit_id": "unit_id",
+        "pharmacy_verified": "pharmacy_verified",
+        "interaction_check_passed": "interaction_check_passed"
+      }
+    }
+  },
+  {
+    "operation": "modify-overwrite-beta",
+    "spec": {
+      "pharmacy_verified": "=toBoolean",
+      "interaction_check_passed": "=toBoolean"
+    }
+  }
+]

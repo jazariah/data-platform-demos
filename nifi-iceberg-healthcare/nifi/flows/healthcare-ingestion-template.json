@@ -1,0 +1,84 @@
+{
+  "name": "Healthcare Interoperability Ingestion",
+  "description": "Demo flow: poll synthetic events, route by type, transform JSON, write to Iceberg tables via PutIceberg",
+  "timestamp": 0,
+  "encodingVersion": {
+    "majorVersion": 2,
+    "minorVersion": 0
+  },
+  "snippet": {
+    "processors": [
+      {
+        "name": "Poll Synthetic Events",
+        "type": "org.apache.nifi.processors.standard.InvokeHTTP",
+        "comments": "Poll generator batch endpoint every 2 seconds",
+        "properties": {
+          "HTTP Method": "POST",
+          "Remote URL": "http://generator:8090/events/batch?size=25",
+          "Socket Read Timeout": "30 sec",
+          "Connection Timeout": "10 sec"
+        }
+      },
+      {
+        "name": "Route By Event Type",
+        "type": "org.apache.nifi.processors.standard.RouteOnAttribute",
+        "comments": "Intelligent routing: hl7_adt, vitals, medication, alert, fhir_patient",
+        "properties": {
+          "Routing Strategy": "Route to Property name",
+          "hl7_adt": "${event_type:equals('hl7_adt')}",
+          "vitals": "${event_type:equals('vitals')}",
+          "medication": "${event_type:equals('medication')}",
+          "alert": "${event_type:equals('alert')}",
+          "fhir_patient": "${event_type:equals('fhir_patient')}"
+        }
+      },
+      {
+        "name": "Parse HL7 ADT",
+        "type": "org.apache.nifi.processors.standard.ExtractText",
+        "comments": "Extract MRN, unit, bed from HL7 segments in raw_hl7 attribute",
+        "properties": {
+          "Character Set": "UTF-8"
+        }
+      },
+      {
+        "name": "Transform To Iceberg Row",
+        "type": "org.apache.nifi.processors.standard.JoltTransformJSON",
+        "comments": "Normalize event payload for PutIceberg",
+        "properties": {
+          "Jolt Transform": "Chain",
+          "Jolt Specification": "[{\"operation\":\"shift\",\"spec\":{\"event_id\":\"event_id\",\"patient_id\":\"patient_id\",\"encounter_id\":\"encounter_id\",\"timestamp\":\"event_timestamp\",\"payload\":\"payload\"}}]"
+        }
+      },
+      {
+        "name": "PutIceberg Encounters",
+        "type": "org.apache.nifi.processors.iceberg.PutIceberg",
+        "comments": "Write to healthcare.patient_encounters",
+        "properties": {
+          "Table Name": "patient_encounters",
+          "Namespace": "healthcare",
+          "File Format": "PARQUET"
+        }
+      },
+      {
+        "name": "PutIceberg Vitals",
+        "type": "org.apache.nifi.processors.iceberg.PutIceberg",
+        "comments": "Write to healthcare.patient_vitals",
+        "properties": {
+          "Table Name": "patient_vitals",
+          "Namespace": "healthcare",
+          "File Format": "PARQUET"
+        }
+      }
+    ],
+    "connections": [],
+    "labels": [
+      {
+        "label": "Healthcare Demo: Generator → NiFi → Iceberg (MinIO)",
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 40
+      }
+    ]
+  }
+}

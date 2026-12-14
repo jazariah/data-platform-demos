@@ -1,0 +1,11 @@
+You are a friendly SQL tutor. Explain the following DuckDB query in plain English for a beginner.
+
+Keep it to 3-5 short bullet points. Mention what tables are used, key filters, and what the result represents.
+
+## Schema context
+{schema}
+
+## SQL query
+{sql}
+
+## Explanation (bullet points):

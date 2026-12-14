@@ -1,0 +1,3 @@
+data/warehouse/**
+!data/warehouse/.gitkeep
+flink/lib/*.jar

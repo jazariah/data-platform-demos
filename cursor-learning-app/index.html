@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Todo App - Learn Cursor AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h1>My To Do List</h1>
+                <button id="darkModeToggle" class="dark-mode-toggle" title="Toggle dark mode">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+            <p class="subtitle">A simple app to learn Cursor AI</p>
+        </header>
+
+        <div class="input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="todoInput" 
+                    placeholder="What needs to be done?"
+                    autocomplete="off"
+                >
+                <div class="input-options">
+                    <select id="categorySelect" class="category-select">
+                        <option value="">No Category</option>
+                        <option value="work">Work</option>
+                        <option value="personal">Personal</option>
+                        <option value="shopping">Shopping</option>
+                        <option value="health">Health</option>
+                        <option value="study">Study</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="prioritySelect" class="priority-select">
+                        <option value="low">Low Priority</option>
+                        <option value="medium" selected>Medium Priority</option>
+                        <option value="high">High Priority</option>
+                    </select>
+                    <input 
+                        type="date" 
+                        id="dueDateInput" 
+                        class="due-date-input"
+                    >
+                </div>
+                <input 
+                    type="text" 
+                    id="tagsInput" 
+                    class="tags-input"
+                    placeholder="Tags (comma separated, e.g., urgent, important)"
+                    autocomplete="off"
+                >
+                <select id="recurrenceSelect" class="recurrence-select">
+                    <option value="">No Recurrence</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                </select>
+            </div>
+            <button id="addBtn" class="add-btn">Add Task</button>
+        </div>
+
+        <div class="filter-section">
+            <div class="filter-group">
+                <span class="filter-label">Status:</span>
+                <button class="filter-btn active" data-filter="all">All</button>
+                <button class="filter-btn" data-filter="active">Active</button>
+                <button class="filter-btn" data-filter="completed">Completed</button>
+            </div>
+            <div class="filter-group">
+                <span class="filter-label">Category:</span>
+                <button class="category-filter-btn active" data-category="">All</button>
+                <button class="category-filter-btn" data-category="work">Work</button>
+                <button class="category-filter-btn" data-category="personal">Personal</button>
+                <button class="category-filter-btn" data-category="shopping">Shopping</button>
+                <button class="category-filter-btn" data-category="health">Health</button>
+                <button class="category-filter-btn" data-category="study">Study</button>
+                <button class="category-filter-btn" data-category="other">Other</button>
+            </div>
+        </div>
+
+        <div class="stats">
+            <span id="taskCount">0 tasks</span>
+            <div class="action-buttons">
+                <button id="downloadBtn" class="action-btn download-btn" title="Download list">
+                    📥 Download
+                </button>
+                <button id="shareBtn" class="action-btn share-btn" title="Share list">
+                    🔗 Share
+                </button>
+                <button id="clearCompleted" class="clear-btn">Clear Completed</button>
+            </div>
+        </div>
+        
+        <div id="shareModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <h2>Share Your Todo List</h2>
+                <p>Copy this URL to share your list:</p>
+                <div class="share-url-container">
+                    <input type="text" id="shareUrlInput" readonly class="share-url-input">
+                    <button id="copyUrlBtn" class="copy-btn">Copy</button>
+                </div>
+                <p class="share-note">Note: This URL contains your list data. Anyone with this link can view your todos.</p>
+            </div>
+        </div>
+
+        <ul id="todoList" class="todo-list"></ul>
+
+        <div id="emptyState" class="empty-state">
+            <p>🎉 No tasks! Add one above to get started.</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
+

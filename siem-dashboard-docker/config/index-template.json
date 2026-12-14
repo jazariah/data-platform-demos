@@ -1,0 +1,35 @@
+{
+  "index_patterns": ["security-logs-*"],
+  "template": {
+    "settings": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "index.refresh_interval": "5s"
+    },
+    "mappings": {
+      "properties": {
+        "@timestamp": { "type": "date" },
+        "timestamp": { "type": "date" },
+        "source_ip": { "type": "ip" },
+        "destination_ip": { "type": "ip" },
+        "username": { "type": "keyword" },
+        "hostname": { "type": "keyword" },
+        "event_type": { "type": "keyword" },
+        "severity": { "type": "keyword" },
+        "country": { "type": "keyword" },
+        "bytes_transferred": { "type": "long" },
+        "action": { "type": "keyword" },
+        "threat_score": { "type": "integer" },
+        "destination_port": { "type": "integer" },
+        "protocol": { "type": "keyword" },
+        "message": { "type": "text" },
+        "detection_rule": { "type": "keyword" },
+        "anomaly_flags": { "type": "keyword" },
+        "location": { "type": "geo_point" },
+        "geo_enriched": { "type": "boolean" },
+        "watchlist_hit": { "type": "boolean" }
+      }
+    }
+  },
+  "priority": 500
+}

@@ -1,0 +1,288 @@
+# siem-soc demo — laptop stack
+#
+# Bring up:  ../scripts/up.sh
+# Tear down: ../scripts/down.sh
+# Full wipe: ../scripts/reset.sh
+#
+# Ports exposed on the Mac:
+#   9092   Kafka  (PLAINTEXT bootstrap)
+#   8081   Flink JobManager UI + REST
+#   8083   Flink SQL Gateway (REST — used by up.sh to submit the SQL jobs)
+#   8443   NiFi UI (HTTPS, self-signed)
+#   16010  HBase Master UI
+#   16020  HBase RegionServer info
+#   2181   HBase embedded ZooKeeper (for local tooling)
+#   11434  Ollama API
+#   8501   SOC console dashboard (Streamlit)
+#
+# Everything bind-mounts under ../data/ so ./reset.sh can wipe cleanly.
+
+name: siem-soc
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Kafka — single broker, KRaft mode (no ZooKeeper for Kafka itself).
+  # Same pattern as streaming-fraud demo.
+  # ---------------------------------------------------------------------------
+  kafka:
+    image: apache/kafka:3.7.1
+    container_name: soc-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_LISTENERS: "PLAINTEXT://:9094,CONTROLLER://:9093,EXTERNAL://:9092"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9094,EXTERNAL://localhost:9092"
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_NUM_PARTITIONS: "3"
+      KAFKA_DEFAULT_REPLICATION_FACTOR: "1"
+      CLUSTER_ID: "siem-soc-cluster-01"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9094 --list >/dev/null 2>&1
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------------------------------------------------------------------------
+  # create-topics — one-shot init container.
+  # Five topics: 3 sources + correlated + alerts.
+  # ---------------------------------------------------------------------------
+  create-topics:
+    image: apache/kafka:3.7.1
+    container_name: soc-create-topics
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        for topic in soc.firewall soc.endpoint soc.auth soc.correlated_events; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --create --if-not-exists \
+            --topic "$$topic" --partitions 3 --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --create --if-not-exists \
+          --topic soc.alerts --partitions 1 --replication-factor 1
+        echo "topics ready:"
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9094 --list
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Flink JobManager
+  # Bootstrap trick: copy bundled connector jars from lib-extra into lib
+  # before starting the JVM. Same pattern for TM and SQL Gateway.
+  # ---------------------------------------------------------------------------
+  flink-jobmanager:
+    image: flink:1.19-scala_2.12-java11
+    container_name: soc-flink-jm
+    ports:
+      - "8081:8081"
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.bind-address: 0.0.0.0
+        rest.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+    volumes:
+      - ../flink/lib:/opt/flink/lib-extra:ro
+      - ../data/warehouse:/warehouse
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        if [ -d /opt/flink/lib-extra ]; then
+          cp -n /opt/flink/lib-extra/*.jar /opt/flink/lib/ 2>/dev/null || true
+        fi
+        exec /docker-entrypoint.sh jobmanager
+
+  # ---------------------------------------------------------------------------
+  # Flink TaskManager
+  # ---------------------------------------------------------------------------
+  flink-taskmanager:
+    image: flink:1.19-scala_2.12-java11
+    container_name: soc-flink-tm
+    depends_on:
+      - flink-jobmanager
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        taskmanager.numberOfTaskSlots: 4
+    volumes:
+      - ../flink/lib:/opt/flink/lib-extra:ro
+      - ../data/warehouse:/warehouse
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        if [ -d /opt/flink/lib-extra ]; then
+          cp -n /opt/flink/lib-extra/*.jar /opt/flink/lib/ 2>/dev/null || true
+        fi
+        exec /docker-entrypoint.sh taskmanager
+
+  # ---------------------------------------------------------------------------
+  # Flink SQL Gateway — REST endpoint the up.sh script POSTs SQL to.
+  # This is analogous to Cloudera SSB on CDP: SQL over a REST endpoint.
+  # ---------------------------------------------------------------------------
+  flink-sql-gateway:
+    image: flink:1.19-scala_2.12-java11
+    container_name: soc-flink-sql
+    depends_on:
+      - flink-jobmanager
+    ports:
+      - "8083:8083"
+    environment:
+      FLINK_PROPERTIES: |
+        jobmanager.rpc.address: flink-jobmanager
+        rest.address: flink-jobmanager
+        rest.port: 8081
+    volumes:
+      - ../flink/lib:/opt/flink/lib-extra:ro
+      - ../flink/sql:/opt/flink/sql:ro
+      - ../data/warehouse:/warehouse
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -e
+        if [ -d /opt/flink/lib-extra ]; then
+          cp -n /opt/flink/lib-extra/*.jar /opt/flink/lib/ 2>/dev/null || true
+        fi
+        exec /opt/flink/bin/sql-gateway.sh start-foreground \
+          -Dsql-gateway.endpoint.rest.address=0.0.0.0 \
+          -Dsql-gateway.endpoint.rest.port=8083
+
+  # ---------------------------------------------------------------------------
+  # NiFi — decorative canvas for the "in production, CFM does this" beat.
+  # Same major version as Cloudera CFM ships.
+  # ---------------------------------------------------------------------------
+  nifi:
+    image: apache/nifi:2.0.0
+    container_name: soc-nifi
+    # NiFi 2.0 is HTTPS-only on 8443. Accept the self-signed cert.
+    ports:
+      - "8443:8443"
+    environment:
+      SINGLE_USER_CREDENTIALS_USERNAME: admin
+      SINGLE_USER_CREDENTIALS_PASSWORD: siemsoc12345678
+    volumes:
+      - ../nifi:/opt/nifi/import:ro
+
+  # ---------------------------------------------------------------------------
+  # HBase — standalone mode, embedded ZooKeeper.
+  # Built from ../hbase/Dockerfile: Apache HBase 2.5.11 on eclipse-temurin
+  # 11-jre-jammy. Multi-arch → native arm64 on Apple Silicon (no Rosetta).
+  # Thrift server on 9090 is what happybase (agent + seeder) talks to.
+  # In CDP this becomes Operational Database (CDP OpDB / HBase-in-CDP).
+  # ---------------------------------------------------------------------------
+  hbase:
+    build:
+      context: ../hbase
+      dockerfile: Dockerfile
+    image: siem-soc/hbase:2.5.11
+    container_name: soc-hbase
+    hostname: hbase
+    ports:
+      - "16010:16010"   # Master UI
+      - "16020:16020"   # RegionServer
+      - "2181:2181"     # ZooKeeper
+      - "9090:9090"     # Thrift API (used by happybase from the seeder + agent)
+      - "9095:9095"     # Thrift UI
+    environment:
+      HBASE_MANAGES_ZK: "true"
+    volumes:
+      - ../data/hbase:/hbase-data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "echo 'status' | hbase shell 2>/dev/null | grep -q 'servers'"
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------------------
+  # Ollama — local LLM runtime for the agent's narrative triage.
+  # In CDP this is replaced by Cloudera AI Inference (CAII) via env-var swap.
+  # First up.sh pulls llama3.1:8b (~5 GB).
+  # ---------------------------------------------------------------------------
+  ollama:
+    image: ollama/ollama:latest
+    container_name: soc-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ../data/ollama:/root/.ollama
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - "curl -fsS http://localhost:11434/api/tags >/dev/null 2>&1"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # ---------------------------------------------------------------------------
+  # Dashboard — Streamlit SOC console.
+  # Reads Iceberg parquet via DuckDB. Refreshes every 1 sec.
+  # Uses a runtime pip install pattern so the dashboard/ source is bind-mounted
+  # (edits during dev without rebuild).
+  # ---------------------------------------------------------------------------
+  dashboard:
+    image: python:3.11-slim
+    container_name: soc-dashboard
+    depends_on:
+      - flink-taskmanager
+    ports:
+      - "8501:8501"
+    volumes:
+      - ../dashboard:/app:ro
+      - ../data/warehouse:/warehouse:ro
+    working_dir: /app
+    restart: unless-stopped   # auto-respawn on segfault / crash
+    environment:
+      WAREHOUSE_PATH: /warehouse
+      KAFKA_BOOTSTRAP: kafka:9094
+      # Dump a native traceback if a C extension segfaults — was needed to
+      # diagnose the DuckDB thread-race crash at data_source.py:47.
+      PYTHONFAULTHANDLER: "1"
+      PYTHONUNBUFFERED: "1"
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        # Fail loudly on any install error — a silent skip is how kafka-python
+        # went missing the first time.
+        set -eo pipefail
+        echo "[dashboard] installing deps from /app/requirements.txt"
+        pip install --no-cache-dir -r /app/requirements.txt \
+          | grep -E "Successfully installed|ERROR" || true
+        # Verify every requirement is importable before handing off to streamlit.
+        python - <<'PY'
+        import importlib.util, sys
+        mods = ["streamlit", "streamlit_autorefresh", "folium", "streamlit_folium",
+                "duckdb", "pandas", "plotly", "kafka"]
+        missing = [m for m in mods if importlib.util.find_spec(m) is None]
+        if missing:
+            print(f"[dashboard] MISSING modules: {missing}", file=sys.stderr)
+            sys.exit(2)
+        print("[dashboard] all deps importable")
+        PY
+        exec streamlit run /app/app.py \
+          --server.port=8501 \
+          --server.address=0.0.0.0 \
+          --server.headless=true \
+          --browser.gatherUsageStats=false \
+          --theme.base=dark

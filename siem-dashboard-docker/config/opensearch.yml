@@ -1,0 +1,12 @@
+# Reference OpenSearch settings (not auto-mounted — the official image already sets
+# network.host and paths). For advanced tuning, merge these into the container config
+# or extend the image. Values below mirror what docker-compose.yml sets via env.
+
+cluster.name: fake-siem-cluster
+node.name: fake-siem-node
+discovery.type: single-node
+
+http.port: 9200
+
+# Laptop-friendly index buffer (optional)
+indices.memory.index_buffer_size: 10%

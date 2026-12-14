@@ -1,0 +1,101 @@
+# Fake SIEM Demo — local laptop-friendly stack
+# Python generator → OpenSearch → OpenSearch Dashboards (+ optional FastAPI)
+#
+# Start: docker compose up -d
+# Logs: docker compose logs -f log-generator
+# UI:   http://localhost:5601 (Dashboards)
+
+services:
+  opensearch:
+    image: opensearchproject/opensearch:2.11.1
+    container_name: fake-siem-opensearch
+    environment:
+      # Single-node dev cluster (no TLS, no auth — demo only, not for production)
+      - cluster.name=fake-siem-cluster
+      - node.name=fake-siem-node
+      - discovery.type=single-node
+      - bootstrap.memory_lock=false
+      - "DISABLE_INSTALL_DEMO_CONFIG=true"
+      - "DISABLE_SECURITY_PLUGIN=true"
+      # Keep heap modest for laptops (raise to 1g if you have RAM to spare)
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+      # Node tuning is via OPENSEARCH_JAVA_OPTS and env vars above.
+      # See config/opensearch.yml for optional settings you can merge manually if needed.
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    networks:
+      - fake-siem-net
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  opensearch-dashboards:
+    image: opensearchproject/opensearch-dashboards:2.11.1
+    container_name: fake-siem-dashboards
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    ports:
+      - "5601:5601"
+    environment:
+      # Point Dashboards at the cluster (security plugin disabled on OpenSearch)
+      - OPENSEARCH_HOSTS=["http://opensearch:9200"]
+      - DISABLE_SECURITY_DASHBOARDS_PLUGIN=true
+    networks:
+      - fake-siem-net
+
+  log-generator:
+    build:
+      context: .
+      dockerfile: generator/Dockerfile
+    container_name: fake-siem-generator
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    environment:
+      - OPENSEARCH_URL=http://opensearch:9200
+      - INDEX_PREFIX=security-logs
+      - BATCH_SIZE=120
+      - FLUSH_INTERVAL_SEC=2.0
+    networks:
+      - fake-siem-net
+    restart: unless-stopped
+
+  # Optional: REST API for quick alert queries from scripts or curl
+  alerts-api:
+    build:
+      context: .
+      dockerfile: api/Dockerfile
+    container_name: fake-siem-alerts-api
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    environment:
+      - OPENSEARCH_URL=http://opensearch:9200
+      - INDEX_PATTERN=security-logs-*
+    ports:
+      - "8000:8000"
+    networks:
+      - fake-siem-net
+    profiles:
+      - api
+
+networks:
+  fake-siem-net:
+    driver: bridge
+
+volumes:
+  opensearch-data:

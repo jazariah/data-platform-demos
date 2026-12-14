@@ -1,0 +1,33 @@
+# siem-soc demo — do not commit local runtime state
+#
+# Everything under data/ is bind-mounted into containers at runtime.
+# Warehouse, HBase, and the pulled Ollama model are large and machine-local.
+
+# Iceberg warehouse (Flink writes here)
+data/warehouse/*
+!data/warehouse/.gitkeep
+
+# HBase data files
+data/hbase/*
+!data/hbase/.gitkeep
+
+# Ollama model cache (~5 GB per model)
+data/ollama/
+
+# Flink connector jars — up.sh downloads them on demand
+flink/lib/*.jar
+
+# Python artifacts
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.uv-cache/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Local overrides
+.env
+.env.local

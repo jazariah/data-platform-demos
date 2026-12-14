@@ -1,0 +1,30 @@
+[
+  {
+    "operation": "shift",
+    "spec": {
+      "encounter_id": "encounter_id",
+      "patient_id": "patient_id",
+      "event_id": "event_id",
+      "event_type": "event_type",
+      "hospital_id": "hospital_id",
+      "timestamp": "event_timestamp",
+      "ingested_at": "ingested_at",
+      "payload": {
+        "mrn": "mrn",
+        "message_type": "message_type",
+        "unit_id": "unit_id",
+        "unit_name": "unit_name",
+        "bed": "bed",
+        "status": "status",
+        "attending": "attending",
+        "acuity": "acuity"
+      }
+    }
+  },
+  {
+    "operation": "modify-overwrite-beta",
+    "spec": {
+      "acuity": "=toInteger"
+    }
+  }
+]

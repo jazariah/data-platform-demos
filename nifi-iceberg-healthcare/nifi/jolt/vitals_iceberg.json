@@ -1,0 +1,36 @@
+[
+  {
+    "operation": "shift",
+    "spec": {
+      "event_id": "event_id",
+      "patient_id": "patient_id",
+      "encounter_id": "encounter_id",
+      "timestamp": "event_timestamp",
+      "ingested_at": "ingested_at",
+      "payload": {
+        "heart_rate_bpm": "heart_rate_bpm",
+        "spo2_pct": "spo2_pct",
+        "systolic_bp": "systolic_bp",
+        "diastolic_bp": "diastolic_bp",
+        "temperature_f": "temperature_f",
+        "respiratory_rate": "respiratory_rate",
+        "unit_id": "unit_id",
+        "bed": "bed",
+        "is_critical": "is_critical",
+        "device_id": "device_id"
+      }
+    }
+  },
+  {
+    "operation": "modify-overwrite-beta",
+    "spec": {
+      "heart_rate_bpm": "=toInteger",
+      "systolic_bp": "=toInteger",
+      "diastolic_bp": "=toInteger",
+      "respiratory_rate": "=toInteger",
+      "spo2_pct": "=toDouble",
+      "temperature_f": "=toDouble",
+      "is_critical": "=toBoolean"
+    }
+  }
+]

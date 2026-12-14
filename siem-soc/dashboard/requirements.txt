@@ -1,0 +1,12 @@
+# Dashboard runtime deps — pinned.
+# The compose entrypoint installs these on every container start:
+#   pip install --no-cache-dir -r /app/requirements.txt
+# Edit here (not in docker-compose.yml) when bumping versions.
+streamlit==1.38.0
+streamlit-autorefresh==1.0.1
+folium==0.17.0
+streamlit-folium==0.22.0
+duckdb==1.1.0
+pandas==2.2.2
+plotly==5.24.1
+kafka-python==2.0.2

@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<!--
+  Standalone-mode config for the siem-soc laptop HBase.
+  Data lives on the bind-mount /hbase-data (see docker-compose.yml).
+  In CDP this whole file is replaced by the OpDB client config bundle.
+-->
+<configuration>
+
+  <property>
+    <name>hbase.rootdir</name>
+    <value>file:///hbase-data</value>
+  </property>
+
+  <property>
+    <name>hbase.cluster.distributed</name>
+    <value>false</value>
+  </property>
+
+  <property>
+    <name>hbase.zookeeper.property.dataDir</name>
+    <value>/hbase-data/zk</value>
+  </property>
+
+  <property>
+    <name>hbase.tmp.dir</name>
+    <value>/hbase-data/tmp</value>
+  </property>
+
+  <!--
+    Required for hbase.rootdir=file:///…  Local FS doesn't implement the
+    hsync/hflush "stream capability" contract HBase asks for by default;
+    without this the master aborts on startup with
+    "cannot use fs:// due to hsync/hflush capability".
+  -->
+  <property>
+    <name>hbase.unsafe.stream.capability.enforce</name>
+    <value>false</value>
+  </property>
+
+</configuration>

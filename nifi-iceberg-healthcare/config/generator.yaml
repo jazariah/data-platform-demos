@@ -1,0 +1,74 @@
+hospital:
+  id: MGH-001
+  name: Metro General Hospital
+  timezone: America/New_York
+
+patients:
+  count: 250
+  min_count: 100
+  max_count: 500
+
+units:
+  - id: ER
+    name: Emergency Department
+    beds: 32
+  - id: ICU
+    name: Intensive Care Unit
+    beds: 24
+  - id: MS
+    name: Medical-Surgical
+    beds: 64
+  - id: CARD
+    name: Cardiology
+    beds: 28
+  - id: ONC
+    name: Oncology
+    beds: 20
+
+streaming:
+  interval_ms: 500
+  batch_size: 25
+  event_weights:
+    hl7_adt: 0.15
+    fhir_patient: 0.10
+    vitals: 0.40
+    medication: 0.20
+    alert: 0.15
+
+vitals:
+  normal_ranges:
+    heart_rate: [60, 100]
+    spo2: [95, 100]
+    systolic_bp: [90, 140]
+    diastolic_bp: [60, 90]
+    temperature_f: [97.0, 99.5]
+    respiratory_rate: [12, 20]
+  anomaly_rate: 0.08
+
+alerts:
+  severities: [info, warning, critical]
+  types:
+    - vitals_threshold
+    - medication_interaction
+    - fall_risk
+    - sepsis_screen
+    - code_blue
+    - bed_exit
+
+medications:
+  common:
+    - name: Lisinopril
+      route: PO
+      dose: 10mg
+    - name: Metoprolol
+      route: PO
+      dose: 25mg
+    - name: Heparin
+      route: IV
+      dose: 5000 units
+    - name: Morphine
+      route: IV
+      dose: 2mg
+    - name: Vancomycin
+      route: IV
+      dose: 1g

@@ -1,0 +1,30 @@
+[
+  {
+    "operation": "shift",
+    "spec": {
+      "patient_id": "patient_id",
+      "encounter_id": "encounter_id",
+      "event_id": "event_id",
+      "timestamp": "event_timestamp",
+      "ingested_at": "ingested_at",
+      "payload": {
+        "alert_id": "alert_id",
+        "alert_type": "alert_type",
+        "severity": "severity",
+        "message": "message",
+        "unit_id": "unit_id",
+        "bed": "bed",
+        "acknowledged": "acknowledged",
+        "escalation_level": "escalation_level",
+        "assigned_to": "assigned_to"
+      }
+    }
+  },
+  {
+    "operation": "modify-overwrite-beta",
+    "spec": {
+      "acknowledged": "=toBoolean",
+      "escalation_level": "=toInteger"
+    }
+  }
+]

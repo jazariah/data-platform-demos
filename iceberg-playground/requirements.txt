@@ -1,0 +1,6 @@
+# Extra Python libraries for the Jupyter environment (beyond PySpark in the base image).
+# Keep this minimal for a learning playground.
+
+pandas>=2.0,<3
+faker>=22.0,<26
+matplotlib>=3.8,<4
